@@ -696,12 +696,13 @@ int checkPythonPath(PyAppData *config)
 
         for (i = 0; searchPathes[i] != NULL; i++)
         {
-            wcscpy(path, searchPathes[i]);
-            if (!wcscmp(path, L"."))
+            const wchar_t *searchPath = searchPathes[i];
+            if (!wcscmp(searchPath, L"."))
             {
-                wcscpy(path, config->curPath);
+                searchPath = config->curPath;
             }
 
+            wcscpy(path, searchPath);
             wcscat(path, L"\\python*");
             OutputDebugStringW(path);
 
@@ -715,7 +716,7 @@ int checkPythonPath(PyAppData *config)
             {
                 while (1)
                 {
-                    swprintf(path, L"%s\\%s\\python*.exe", searchPathes[i], ffd.cFileName);
+                    swprintf(path, L"%s\\%s\\python*.exe", searchPath, ffd.cFileName);
                     OutputDebugStringW(path);
                     handle2 = FindFirstFile(path, &ffd2);
                     if (handle2 != INVALID_HANDLE_VALUE)
@@ -759,7 +760,7 @@ int checkPythonPath(PyAppData *config)
                                             if (!found)
                                             {
                                                 memcpy(&pyver2, &pyver, sizeof(PythonVersion));
-                                                swprintf(config->pythonPath, L"%s\\%s\\%s", searchPathes[i],
+                                                swprintf(config->pythonPath, L"%s\\%s\\%s", searchPath,
                                                          ffd.cFileName, ffd2.cFileName);
                                                 found = 1;
                                             }
@@ -774,7 +775,7 @@ int checkPythonPath(PyAppData *config)
                                                 if (checkPythonVersion(&pyver, cond))
                                                 {
                                                     memcpy(&pyver2, &pyver, sizeof(PythonVersion));
-                                                    swprintf(config->pythonPath, L"%s\\%s\\%s", searchPathes[i],
+                                                    swprintf(config->pythonPath, L"%s\\%s\\%s", searchPath,
                                                              ffd.cFileName, ffd2.cFileName);
                                                 }
                                                 free(cond);
@@ -820,7 +821,7 @@ int APIENTRY WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPTSTR lpCmd, int nShow)
     wchar_t *ch = wcsrchr(config.curPath, L'\\');
     if (ch == NULL)
     {
-        wchar_t *ch = wcsrchr(config.curPath, L'/');
+        ch = wcsrchr(config.curPath, L'/');
     }
     if (ch == NULL)
     {
