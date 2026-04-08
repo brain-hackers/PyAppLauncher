@@ -1,46 +1,11 @@
-#include <string.h>
-#include <wchar.h>
-#include <windows.h>
+
+#include "main.h"
 
 #define CP_UTF8 65001
 
 // searchPath + "\\python(X.Y)\\pythonX.Y(.Z).exe"
 
 const wchar_t *searchPathes[] = {L"\\Storage Card", L"\\NAND3", L".", NULL};
-
-struct PythonVersion
-{
-    int major;
-    int minor;
-    int micro;
-    char release[3]; // a, b, rc, +
-    int serial;
-    int significantDigits;
-};
-
-struct PythonVersionCondition
-{
-    unsigned int mode;
-    PythonVersion *version;
-};
-
-#define PY_VER_ARBITRARY 0  // no-prefix
-#define PY_VER_COMPATIBLE 1 // ~=
-#define PY_VER_SMALLER 2    // <
-#define PY_VER_SMALLER_EQ 3 // <=
-#define PY_VER_BIGGER 4     // >
-#define PY_VER_BIGGER_EQ 5  // >=
-
-struct PyAppData
-{
-    wchar_t curPath[MAX_PATH + 1];
-    wchar_t pythonPath[MAX_PATH + 1];
-    char *args;
-    PythonVersionCondition *pyVersions[127];
-    int pyVersionCount;
-    wchar_t *environs[127];
-    int environCount;
-};
 
 PyAppData config = {0};
 
@@ -172,7 +137,7 @@ int GetPyVersion(char *verstr, PythonVersion *pyver)
     }
     if (verstr == NULL)
     {
-        *pyver = {0, 0, 0, {0, 0, 0}, 0, 0};
+        *pyver = (PythonVersion){0, 0, 0, {0, 0, 0}, 0, 0};
         return 1;
     }
 
@@ -798,9 +763,9 @@ int checkPythonPath(PyAppData *config)
     }
 }
 
-int APIENTRY WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPTSTR lpCmd, int nShow)
+int APIENTRY WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR lpCmd, int nShow)
 {
-    wchar_t LauncherPath[MAX_PATH + 1];
+    wchar_t launcherPath[MAX_PATH + 1];
     wchar_t cmdline[32767];
     wchar_t tmpPath[MAX_PATH + 1];
     PROCESS_INFORMATION procInfo = {0};
@@ -811,13 +776,13 @@ int APIENTRY WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPTSTR lpCmd, int nShow)
 
     // Generate current directory path.
 
-    if (!GetModuleFileName(NULL, LauncherPath, MAX_PATH + 1))
+    if (!GetModuleFileName(NULL, launcherPath, MAX_PATH + 1))
     {
         OutputDebugStringW(L"Could not get the path.");
         return 1;
     }
 
-    wcscpy(config.curPath, LauncherPath);
+    wcscpy(config.curPath, launcherPath);
     wchar_t *ch = wcsrchr(config.curPath, L'\\');
     if (ch == NULL)
     {

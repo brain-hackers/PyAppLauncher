@@ -30,6 +30,6 @@ format:
 gen-test: $(OUTPUT)
 	cp $(OUTPUT) ./case-test/test-app/PyAppLauncher.exe
 
-$(OUTPUT): main.c
-	$(CXX) main.c -o $@ $(CXXFLAGS)
+$(OUTPUT): src/main.c
+	$(CXX) src/main.c -o $@ $(CXXFLAGS)
 	$(STRIP) $@
