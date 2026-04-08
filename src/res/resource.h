@@ -1,0 +1,3 @@
+
+#define IDB_ICOBITMAP 109
+#define IDD_HELP_DLG 110

@@ -1,5 +1,7 @@
 
 #include "main.h"
+#include "help.h"
+#include "res/version.h"
 
 #define CP_UTF8 65001
 
@@ -763,6 +765,10 @@ int checkPythonPath(PyAppData *config)
     }
 }
 
+const char *getLauncherVersion() {
+    return VERSION;
+}
+
 int APIENTRY WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR lpCmd, int nShow)
 {
     wchar_t launcherPath[MAX_PATH + 1];
@@ -771,6 +777,11 @@ int APIENTRY WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR lpCmd, int nShow)
     PROCESS_INFORMATION procInfo = {0};
     int k; // for error finish
     int exitcode = 0;
+
+    if ( _wcsicmp(lpCmd, L"--launcher-version") == 0) {
+        showHelp(hInst);
+        return 0;
+    }
 
     config.pythonPath[0] = L'\0';
 
