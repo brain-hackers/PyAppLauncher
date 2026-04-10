@@ -1,6 +1,6 @@
 #define MAJOR_VERSION 0
-#define MINOR_VERSION 1
+#define MINOR_VERSION 2
 #define MICRO_VERSION 0
 #define SERIAL_VERSION 0
 
-#define VERSION "0.1.0"
+#define VERSION "0.2.0"
