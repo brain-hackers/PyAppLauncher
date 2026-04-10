@@ -1,46 +1,13 @@
-#include <string.h>
-#include <wchar.h>
-#include <windows.h>
+
+#include "main.h"
+#include "help.h"
+#include "res/version.h"
 
 #define CP_UTF8 65001
 
 // searchPath + "\\python(X.Y)\\pythonX.Y(.Z).exe"
 
 const wchar_t *searchPathes[] = {L"\\Storage Card", L"\\NAND3", L".", NULL};
-
-struct PythonVersion
-{
-    int major;
-    int minor;
-    int micro;
-    char release[3]; // a, b, rc, +
-    int serial;
-    int significantDigits;
-};
-
-struct PythonVersionCondition
-{
-    unsigned int mode;
-    PythonVersion *version;
-};
-
-#define PY_VER_ARBITRARY 0  // no-prefix
-#define PY_VER_COMPATIBLE 1 // ~=
-#define PY_VER_SMALLER 2    // <
-#define PY_VER_SMALLER_EQ 3 // <=
-#define PY_VER_BIGGER 4     // >
-#define PY_VER_BIGGER_EQ 5  // >=
-
-struct PyAppData
-{
-    wchar_t curPath[MAX_PATH + 1];
-    wchar_t pythonPath[MAX_PATH + 1];
-    char *args;
-    PythonVersionCondition *pyVersions[127];
-    int pyVersionCount;
-    wchar_t *environs[127];
-    int environCount;
-};
 
 PyAppData config = {0};
 
@@ -172,7 +139,7 @@ int GetPyVersion(char *verstr, PythonVersion *pyver)
     }
     if (verstr == NULL)
     {
-        *pyver = {0, 0, 0, {0, 0, 0}, 0, 0};
+        *pyver = (PythonVersion){0, 0, 0, {0, 0, 0}, 0, 0};
         return 1;
     }
 
@@ -696,12 +663,13 @@ int checkPythonPath(PyAppData *config)
 
         for (i = 0; searchPathes[i] != NULL; i++)
         {
-            wcscpy(path, searchPathes[i]);
-            if (!wcscmp(path, L"."))
+            const wchar_t *searchPath = searchPathes[i];
+            if (!wcscmp(searchPath, L"."))
             {
-                wcscpy(path, config->curPath);
+                searchPath = config->curPath;
             }
 
+            wcscpy(path, searchPath);
             wcscat(path, L"\\python*");
             OutputDebugStringW(path);
 
@@ -715,7 +683,7 @@ int checkPythonPath(PyAppData *config)
             {
                 while (1)
                 {
-                    swprintf(path, L"%s\\%s\\python*.exe", searchPathes[i], ffd.cFileName);
+                    swprintf(path, L"%s\\%s\\python*.exe", searchPath, ffd.cFileName);
                     OutputDebugStringW(path);
                     handle2 = FindFirstFile(path, &ffd2);
                     if (handle2 != INVALID_HANDLE_VALUE)
@@ -759,7 +727,7 @@ int checkPythonPath(PyAppData *config)
                                             if (!found)
                                             {
                                                 memcpy(&pyver2, &pyver, sizeof(PythonVersion));
-                                                swprintf(config->pythonPath, L"%s\\%s\\%s", searchPathes[i],
+                                                swprintf(config->pythonPath, L"%s\\%s\\%s", searchPath,
                                                          ffd.cFileName, ffd2.cFileName);
                                                 found = 1;
                                             }
@@ -774,7 +742,7 @@ int checkPythonPath(PyAppData *config)
                                                 if (checkPythonVersion(&pyver, cond))
                                                 {
                                                     memcpy(&pyver2, &pyver, sizeof(PythonVersion));
-                                                    swprintf(config->pythonPath, L"%s\\%s\\%s", searchPathes[i],
+                                                    swprintf(config->pythonPath, L"%s\\%s\\%s", searchPath,
                                                              ffd.cFileName, ffd2.cFileName);
                                                 }
                                                 free(cond);
@@ -797,30 +765,39 @@ int checkPythonPath(PyAppData *config)
     }
 }
 
-int APIENTRY WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPTSTR lpCmd, int nShow)
+const char *getLauncherVersion() {
+    return VERSION;
+}
+
+int APIENTRY WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR lpCmd, int nShow)
 {
-    wchar_t LauncherPath[MAX_PATH + 1];
+    wchar_t launcherPath[MAX_PATH + 1];
     wchar_t cmdline[32767];
     wchar_t tmpPath[MAX_PATH + 1];
     PROCESS_INFORMATION procInfo = {0};
     int k; // for error finish
     int exitcode = 0;
 
+    if ( _wcsicmp(lpCmd, L"--launcher-version") == 0) {
+        showHelp(hInst);
+        return 0;
+    }
+
     config.pythonPath[0] = L'\0';
 
     // Generate current directory path.
 
-    if (!GetModuleFileName(NULL, LauncherPath, MAX_PATH + 1))
+    if (!GetModuleFileName(NULL, launcherPath, MAX_PATH + 1))
     {
         OutputDebugStringW(L"Could not get the path.");
         return 1;
     }
 
-    wcscpy(config.curPath, LauncherPath);
+    wcscpy(config.curPath, launcherPath);
     wchar_t *ch = wcsrchr(config.curPath, L'\\');
     if (ch == NULL)
     {
-        wchar_t *ch = wcsrchr(config.curPath, L'/');
+        ch = wcsrchr(config.curPath, L'/');
     }
     if (ch == NULL)
     {
